@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420">
+<style>text{font-family:Arial,sans-serif;font-size:12px}</style>
+<rect width="100%" height="100%" fill="white"/>
+<text x="450.0" y="24" text-anchor="middle" font-size="16">Insertion random 100000 (médiane, ms)</text>
+<line x1="70" y1="50" x2="70" y2="330" stroke="black"/>
+<line x1="70" y1="330" x2="870" y2="330" stroke="black"/>
+<line x1="66" y1="330.0" x2="70" y2="330.0" stroke="black"/>
+<text x="62" y="334.0" text-anchor="end">0</text>
+<line x1="66" y1="260.0" x2="70" y2="260.0" stroke="black"/>
+<text x="62" y="264.0" text-anchor="end">39</text>
+<line x1="66" y1="190.0" x2="70" y2="190.0" stroke="black"/>
+<text x="62" y="194.0" text-anchor="end">78</text>
+<line x1="66" y1="120.0" x2="70" y2="120.0" stroke="black"/>
+<text x="62" y="124.0" text-anchor="end">1.2e+02</text>
+<line x1="66" y1="50.0" x2="70" y2="50.0" stroke="black"/>
+<text x="62" y="54.0" text-anchor="end">1.6e+02</text>
+<rect x="123.33333333333334" y="223.70643416983327" width="160.0" height="106.29356583016673" fill="#4e79a7"/>
+<text x="203.33333333333334" y="219.70643416983327" text-anchor="middle" font-size="10">59</text>
+<text x="203.33333333333334" y="345" text-anchor="middle" font-size="10">Tree</text>
+<rect x="390.0" y="297.09164207318247" width="160.0" height="32.90835792681751" fill="#4e79a7"/>
+<text x="470.0" y="293.09164207318247" text-anchor="middle" font-size="10">18</text>
+<text x="470.0" y="345" text-anchor="middle" font-size="10">Hash</text>
+<rect x="656.6666666666667" y="50.0" width="160.0" height="280.0" fill="#4e79a7"/>
+<text x="736.6666666666667" y="46.0" text-anchor="middle" font-size="10">1.6e+02</text>
+<text x="736.6666666666667" y="345" text-anchor="middle" font-size="10">Hybrid</text>
+</svg>

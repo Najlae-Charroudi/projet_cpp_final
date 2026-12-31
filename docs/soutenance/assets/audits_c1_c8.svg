@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="470" viewBox="0 0 1000 470">
+<style>text{font-family:DejaVu Sans,Arial,sans-serif}.title{font-size:19px;font-weight:bold;fill:#1f3864}.code{font-size:16px;font-weight:bold;fill:#ffffff}.def{font-size:14px;font-weight:bold;fill:#222}.det{font-size:12px;fill:#555}.ctx{font-size:11px;fill:#777}</style>
+<rect x="0" y="0" width="1000" height="470" fill="#ffffff"/>
+<text x="40" y="38" class="title">Audits mémoire C1–C8 — défauts provoqués et détections</text>
+<rect x="40" y="62" width="450" height="88" rx="8" fill="#f7f9fc" stroke="#d9e2f3" stroke-width="1"/>
+<rect x="40" y="62" width="60" height="88" rx="8" fill="#1f3864"/>
+<rect x="84" y="62" width="16" height="88" fill="#1f3864"/>
+<text x="70" y="114" text-anchor="middle" class="code">C1</text>
+<text x="116" y="93" class="def">Itérateur invalidé</text>
+<text x="116" y="112" class="ctx">TreeStorage</text>
+<text x="116" y="134" class="det">singular iterator</text>
+<rect x="510" y="62" width="450" height="88" rx="8" fill="#f7f9fc" stroke="#d9e2f3" stroke-width="1"/>
+<rect x="510" y="62" width="60" height="88" rx="8" fill="#1f3864"/>
+<rect x="554" y="62" width="16" height="88" fill="#1f3864"/>
+<text x="540" y="114" text-anchor="middle" class="code">C2</text>
+<text x="586" y="93" class="def">Référence invalidée</text>
+<text x="586" y="112" class="ctx">TreeStorage</text>
+<text x="586" y="134" class="det">singular iterator</text>
+<rect x="40" y="160" width="450" height="88" rx="8" fill="#eef3f9" stroke="#d9e2f3" stroke-width="1"/>
+<rect x="40" y="160" width="60" height="88" rx="8" fill="#1f3864"/>
+<rect x="84" y="160" width="16" height="88" fill="#1f3864"/>
+<text x="70" y="212" text-anchor="middle" class="code">C3</text>
+<text x="116" y="191" class="def">Use-after-free</text>
+<text x="116" y="210" class="ctx">HashStorage</text>
+<text x="116" y="232" class="det">ASan heap-use-after-free</text>
+<rect x="510" y="160" width="450" height="88" rx="8" fill="#eef3f9" stroke="#d9e2f3" stroke-width="1"/>
+<rect x="510" y="160" width="60" height="88" rx="8" fill="#1f3864"/>
+<rect x="554" y="160" width="16" height="88" fill="#1f3864"/>
+<text x="540" y="212" text-anchor="middle" class="code">C4</text>
+<text x="586" y="191" class="def">Fuite mémoire</text>
+<text x="586" y="210" class="ctx">HashStorage</text>
+<text x="586" y="232" class="det">LSan : 192 octets</text>
+<rect x="40" y="258" width="450" height="88" rx="8" fill="#f7f9fc" stroke="#d9e2f3" stroke-width="1"/>
+<rect x="40" y="258" width="60" height="88" rx="8" fill="#1f3864"/>
+<rect x="84" y="258" width="16" height="88" fill="#1f3864"/>
+<text x="70" y="310" text-anchor="middle" class="code">C5</text>
+<text x="116" y="289" class="def">Use-after-free</text>
+<text x="116" y="308" class="ctx">HybridStorage</text>
+<text x="116" y="330" class="det">ASan heap-use-after-free</text>
+<rect x="510" y="258" width="450" height="88" rx="8" fill="#f7f9fc" stroke="#d9e2f3" stroke-width="1"/>
+<rect x="510" y="258" width="60" height="88" rx="8" fill="#1f3864"/>
+<rect x="554" y="258" width="16" height="88" fill="#1f3864"/>
+<text x="540" y="310" text-anchor="middle" class="code">C6</text>
+<text x="586" y="289" class="def">Rollback incomplet</text>
+<text x="586" y="308" class="ctx">HybridStorage</text>
+<text x="586" y="330" class="det">index 1 / hash 0</text>
+<rect x="40" y="356" width="450" height="88" rx="8" fill="#eef3f9" stroke="#d9e2f3" stroke-width="1"/>
+<rect x="40" y="356" width="60" height="88" rx="8" fill="#1f3864"/>
+<rect x="84" y="356" width="16" height="88" fill="#1f3864"/>
+<text x="70" y="408" text-anchor="middle" class="code">C7</text>
+<text x="116" y="387" class="def">Stack-overflow</text>
+<text x="116" y="406" class="ctx">Récursion</text>
+<text x="116" y="428" class="det">enfant terminé anormalement</text>
+<rect x="510" y="356" width="450" height="88" rx="8" fill="#eef3f9" stroke="#d9e2f3" stroke-width="1"/>
+<rect x="510" y="356" width="60" height="88" rx="8" fill="#1f3864"/>
+<rect x="554" y="356" width="16" height="88" fill="#1f3864"/>
+<text x="540" y="408" text-anchor="middle" class="code">C8</text>
+<text x="586" y="387" class="def">Data race</text>
+<text x="586" y="406" class="ctx">Partage non protégé</text>
+<text x="586" y="428" class="det">TSan data race</text>
+</svg>

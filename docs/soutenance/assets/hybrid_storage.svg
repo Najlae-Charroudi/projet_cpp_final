@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430">
+<defs><marker id="head" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#333"/></marker></defs>
+<style>text{font-family:DejaVu Sans,Arial,sans-serif} .box{fill:#eef3f9;stroke:#1f3864;stroke-width:2} .iface{fill:#dce6f2;stroke:#1f3864;stroke-width:2} .facade{fill:#1f3864;stroke:#1f3864;stroke-width:2} .dec{fill:#f3e8d8;stroke:#8a5a1f;stroke-width:2} .arrow{stroke:#333;stroke-width:2;fill:none} .dash{stroke:#333;stroke-width:2;fill:none;stroke-dasharray:7 5}</style>
+
+<rect class="box" x="55" y="55" width="370" height="95" rx="8"/>
+<text x="240.0" y="82.5" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">orderedOwner_</text>
+<text x="240.0" y="102.5" text-anchor="middle" font-size="14" font-weight="normal" fill="#222">std::map&lt;int, unique_ptr&lt;SensorData&gt;&gt;</text>
+<text x="240.0" y="122.5" text-anchor="middle" font-size="14" font-weight="normal" fill="#222">propriétaire unique</text>
+<rect class="box" x="575" y="55" width="370" height="95" rx="8"/>
+<text x="760.0" y="82.5" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">hashIndex_</text>
+<text x="760.0" y="102.5" text-anchor="middle" font-size="14" font-weight="normal" fill="#222">std::unordered_map&lt;int, SensorData*&gt;</text>
+<text x="760.0" y="122.5" text-anchor="middle" font-size="14" font-weight="normal" fill="#222">observateur non propriétaire</text>
+<rect class="iface" x="350" y="280" width="300" height="85" rx="8"/>
+<text x="500.0" y="312.5" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">SensorData</text>
+<text x="500.0" y="332.5" text-anchor="middle" font-size="14" font-weight="normal" fill="#222">speed · flow · occupancy</text>
+<line class="arrow" x1="240" y1="150" x2="400" y2="280" marker-end="url(#head)"/>
+<line class="arrow" x1="760" y1="150" x2="600" y2="280" marker-end="url(#head)"/>
+<text x="250" y="220" font-size="14" fill="#555">possède</text>
+<text x="690" y="220" font-size="14" fill="#555">observe</text>
+<text x="500" y="405" text-anchor="middle" font-size="14" fill="#555">validate() : mêmes clés, même adresse, aucun doublon</text>
+</svg>

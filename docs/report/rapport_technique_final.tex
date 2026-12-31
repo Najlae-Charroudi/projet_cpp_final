@@ -1,0 +1,661 @@
+% Rapport technique --- Moteur de stockage en m\'emoire pour la gestion de capteurs --- C++20
+% Charte : noir et blanc uniquement
+% Compilation : pdflatex rapport_technique_final.tex
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{lastpage}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{listingsutf8}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{pdflscape}
+
+% Charte graphique : noir, blanc, niveaux de gris uniquement
+\definecolor{graylight}{gray}{0.92}
+\definecolor{graymid}{gray}{0.65}
+\definecolor{graydark}{gray}{0.30}
+\definecolor{blacktext}{gray}{0.05}
+
+\geometry{
+  left=2.5cm,
+  right=2cm,
+  top=2cm,
+  bottom=2cm,
+  headheight=15pt
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\itemsep}{0pt}
+\setcounter{tocdepth}{1}
+\renewcommand{\arraystretch}{1.1}
+
+% Titres de section
+\titleformat{\section}
+  {\color{blacktext}\normalfont\Large\bfseries}
+  {\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\color{blacktext}\normalfont\large\bfseries}
+  {\thesubsection}{0.8em}{}
+
+% Liste et code
+\lstdefinestyle{cpp}{
+  language=C++,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{blacktext},
+  stringstyle=\color{blacktext},
+  commentstyle=\itshape\color{graymid},
+  backgroundcolor=\color{graylight},
+  frame=single,
+  rulecolor=\color{graymid},
+  breaklines=true,
+  tabsize=4,
+  showstringspaces=false
+}
+\lstset{style=cpp}
+
+% En-t\^etes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Rapport technique --- C++20}
+\fancyhead[R]{\small FST Mohammedia}
+\fancyfoot[C]{\small Page \thepage\ / \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\begin{document}
+
+% =================== PAGE DE GARDE ===================
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{2cm}
+{\color{graydark}\rule{\textwidth}{2pt}}\\[1.5cm]
+
+{\small Facult\'e des Sciences et Techniques de Mohammedia}\\[0.5cm]
+{\small Fili`ere : Ing\'enierie Logicielle et Int\'egration des Syst`emes Informatiques (ILISI)}\\[2cm]
+
+{\color{blacktext}\LARGE\bfseries Moteur de stockage en m\'emoire\\[0.5cm]
+pour la gestion de capteurs}\\[0.8cm]
+{\large\bfseries en C++20}\\[2cm]
+
+{\color{graydark}\rule{\textwidth}{1pt}}\\[1.8cm]
+
+\begin{tabular}{ll}
+\textbf{R\'ealis\'e par :} & Najlaa Charroudi \\[0.8cm]
+\textbf{Encadr\'e par :} & ADIL EL-BOUZIRI \\[0.8cm]
+\textbf{Ann\'ee universitaire :} & 2026/2027 \\[0.8cm]
+\end{tabular}
+
+\vfill
+
+{\small Rapport technique --- Version finale\\
+Document de soutenance}
+\end{center}
+\end{titlepage}
+
+% =================== SOMMAIRE ===================
+\newpage
+\tableofcontents
+\newpage
+
+% =================== INTRODUCTION ===================
+\section{Introduction}
+
+\subsection{Contexte du projet}
+
+Ce projet consiste en la conception et l'impl\'ementation d'un moteur de stockage en m\'emoire pour la gestion de capteurs connect\'es, d\'evelopp\'e en \texttt{C++20}. La plateforme permet de manipuler, dans la m\'emoire vive (RAM), les informations de capteurs, `a travers un contrat de stockage interchangeable et une interface console interactive de type CRUD (\textit{Create, Read, Update, Delete}).
+
+Le projet comprend une biblioth`eque statique (\texttt{sensor\_storage}), une application console (\texttt{sensor\_app}), un programme de benchmarks (\texttt{sensor\_benchmarks}) et une suite de tests automatis\'es (\texttt{sensor\_tests}).
+
+\subsection{Probl\'ematique}
+
+Les capteurs produisent des mesures (vitesse, d\'ebit, occupation) qui doivent \^etre stock\'ees, recherch\'ees, modifi\'ees et supprim\'ees de mani`ere fiable. Le projet doit offrir :
+
+\begin{itemize}[leftmargin=*]
+  \item un mod`ele de donn\'ees complet et valid\'e ;
+  \item plusieurs strat\'egies de stockage interchangeables derri`ere un contrat commun ;
+  \item un m\'ecanisme de cr\'eation centralis\'ee des strat\'egies ;
+  \item une API simple de supervision ;
+  \item une instrumentation optionnelle des op\'erations ;
+  \item une gestion m\'emoire automatique et s\^ure.
+\end{itemize}
+
+Le stockage est exclusivement en m\'emoire vive : les donn\'ees sont perdues `a la fermeture du programme. Aucune persistance, base de donn\'ees, interface web, r\'eseau ou communication mat\'erielle n'est requise.
+
+\subsection{Objectifs principaux}
+
+\begin{itemize}[leftmargin=*]
+  \item Impl\'ementer un contrat de stockage g\'en\'erique (\texttt{IStorage}).
+  \item Proposer trois strat\'egies : ordonn\'e (\texttt{std::map}), hach\'e (\texttt{std::unordered\_map}) et hybride (double index).
+  \item Centraliser la cr\'eation des strat\'egies via une fabrique (\texttt{StorageFactory}).
+  \item Fournir une fa\c cade de supervision (\texttt{StorageEngine}).
+  \item Instrumenter les op\'erations via un d\'ecorateur (\texttt{InstrumentedStorage}).
+  \item Garantir la s\'ecurit\'e m\'emoire (\textit{RAII}, \texttt{std::unique\_ptr}, destructeurs virtuels).
+  \item Valider par tests automatis\'es et benchmarks r\'eels.
+\end{itemize}
+
+% =================== CHAPITRE 1 ===================
+\section{Besoins}
+
+\subsection{Contexte fonctionnel}
+
+Un syst`eme de supervision de capteurs doit g\'erer en m\'emoire un ensemble d'enregistrements, chacun identifi\'e par un identifiant unique et accompagn\'e de m\'etadonn\'ees (nom, localisation, type), d'une mesure et d'un \'etat (\textit{actif} / \textit{inactif}). L'utilisateur doit pouvoir interagir via une console pour r\'ealiser les op\'erations CRUD.
+
+\subsection{Exigences fonctionnelles}
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Exigences fonctionnelles du projet}
+\label{tab:exigences}
+\begin{tabular}{@{}p{0.28\textwidth}p{0.64\textwidth}@{}}
+\toprule
+\textbf{Op\'eration} & \textbf{Description} \\
+\midrule
+Ajout & Cr\'eer un nouveau capteur. Un identifiant d\'ej`a utilis\'e ou une mesure invalide est refus\'e. \\
+Suppression & Supprimer un capteur par identifiant. Un message clair signale l'absence du capteur. \\
+Modification & Modifier les m\'etadonn\'ees, la mesure et l'\'etat, tout en conservant l'identifiant. \\
+Recherche & Rechercher un capteur par identifiant et afficher toutes ses informations. \\
+Parcours & Afficher tous les capteurs dans l'ordre croissant des identifiants. \\
+Quitter & Fermer l'application (les donn\'ees en RAM sont perdues). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exigences techniques}
+
+\begin{itemize}[leftmargin=*]
+  \item Langage : \texttt{C++20}, standard requis, sans extensions.
+  \item Construction : \texttt{CMake} (\texttt{CMakeLists.txt}).
+  \item Stockage : \texttt{std::map}, \texttt{std::unordered\_map}, double index hybride.
+  \item Gestion m\'emoire : \texttt{std::unique\_ptr}, \texttt{std::make\_unique}, \textit{RAII}, pas de gestion manuelle.
+  \item Design Patterns : \textit{Strategy}, \textit{Factory}, \textit{Facade}, \textit{Decorator}.
+  \item Interface : saisie via \texttt{std::getline} avec parsing explicite.
+\end{itemize}
+
+\subsection{Mod`ele des donn\'ees}
+
+Le mod`ele comprend deux structures :
+
+\begin{itemize}[leftmargin=*]
+  \item \texttt{SensorData} : sous-modèle de mesure. Champs : \texttt{speed} $[0,400]$ km/h, \texttt{flow} $[0,10000]$ m$^3$/h, \texttt{occupancy} $[0,100]$ \%. La m\'ethode \texttt{isValid()} v\'erifie que les valeurs sont finies (\texttt{std::isfinite}) et respectent les bornes.
+  \item \texttt{SensorRecord} : enregistrement complet. Champs : \texttt{id} (cl\'e), \texttt{name}, \texttt{location}, \texttt{type}, \texttt{measurement} (de type \texttt{SensorData}), \texttt{active} (\texttt{bool}). La m\'ethode \texttt{isValid()} d\'el`egue `a la validit\'e de sa mesure.
+\end{itemize}
+
+L'identifiant reste la cl\'e unique dans les conteneurs de stockage. Aucune donn\'ee n'est dupliqu\'ee : le mod`ele conserve les mesures telles que d\'efinies dans le cahier des charges avanc\'e.
+
+\begin{lstlisting}[caption=Mod`ele de donn\'ees SensorRecord,label=lst:record]
+struct SensorRecord {
+    int         id{};           // identifiant unique, cl\'e de stockage
+    std::string name{};         // nom du capteur
+    std::string location{};     // localisation
+    std::string type{};         // type de capteur
+    SensorData  measurement{};  // mesure (speed, flow, occupancy)
+    bool        active{true};   // \'etat actif/inactif
+
+    bool isValid() const noexcept {
+        return measurement.isValid();
+    }
+};
+\end{lstlisting}
+
+% =================== CHAPITRE 2 ===================
+\section{Conception}
+
+\subsection{Architecture globale}
+
+L'architecture repose sur une s\'eparation claire entre l'interface de stockage, ses impl\'ementations, la fabrique de cr\'eation, la fa\c cade de supervision et l'application console.
+
+\begin{itemize}[leftmargin=*]
+  \item \texttt{IStorage} : contrat commun entre toutes les strat\'egies (\textit{Strategy}).
+  \item \texttt{TreeStorage}, \texttt{HashStorage}, \texttt{HybridStorage} : impl\'ementations concr`etes.
+  \item \texttt{StorageFactory} : cr\'eation centralis\'ee des strat\'egies (\textit{Factory}).
+  \item \texttt{StorageEngine} : API simple de supervision (\textit{Facade}).
+  \item \texttt{InstrumentedStorage} : instrumentation des op\'erations (\textit{Decorator}).
+  \item \texttt{SensorRecord}, \texttt{SensorData} : mod`ele de donn\'ees.
+  \item \texttt{src/main.cpp} : application console.
+\end{itemize}
+
+\subsection{Responsabilit\'es des composants}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Responsabilit\'es des composants principaux}
+\label{tab:responsabilites}
+\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+\toprule
+\textbf{Composant} & \textbf{Responsabilit\'e} \\
+\midrule
+\texttt{IStorage} & Contrat de stockage : \texttt{put}, \texttt{get}, \texttt{erase}, \texttt{contains}, \texttt{size}, \texttt{clear}, \texttt{range}, \texttt{keys}, \texttt{validate}. \\
+\texttt{TreeStorage} & Stockage ordonn\'e via \texttt{std::map<int, SensorRecord>}. \\
+\texttt{HashStorage} & Stockage hach\'e via \texttt{std::unordered\_map<int, SensorRecord>} avec tri des cl\'es en sortie. \\
+\texttt{HybridStorage} & Double index : propri\'etaire (\texttt{unique\_ptr} dans \texttt{std::map}) et observateur (pointeurs bruts dans \texttt{unordered\_map}). \\
+\texttt{StorageFactory} & Cr\'eation centralis\'ee des strat\'egies via \texttt{StorageKind} et \texttt{make\_unique}. \\
+\texttt{StorageEngine} & Fa\c cade : ajout refusant les doublons, modification conservant l'ID, recherche, suppression, parcours. \\
+\texttt{InstrumentedStorage} & D\'ecorateur : compteurs et dur\'ees (\texttt{put}, \texttt{get}, \texttt{erase}, \texttt{range}, \texttt{keys}). Utilis\'e dans les tests et benchmarks. \\
+\texttt{main.cpp} & Menu console interactif : choix de la strat\'egie, CRUD, saisie \texttt{std::getline}. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Interface principale}
+
+L'interface \texttt{IStorage} d\'efinit le contrat commun. Toutes les strat\'egies h\'eritent de cette classe abstraite avec un destructeur virtuel. Le code client manipule uniquement un \texttt{std::unique\_ptr<IStorage>} sans d\'ependre des classes concr`etes.
+
+Le constructeur est \texttt{protected} pour emp\^echer l'instanciation directe, et le destructeur virtuel permet une destruction s\^ure via un pointeur sur la classe de base. Les op\'erations de copie et de d\'eplacement sont supprim\'ees pour \'eviter toute duplication involontaire du stockage.
+
+\subsection{Diagramme de classes UML}
+
+\begin{landscape}
+\centering
+\includegraphics[width=\linewidth,height=0.85\textheight,keepaspectratio]{uml_class1.pdf}
+\captionof{figure}{Diagramme de classes UML (1/2) : contrat IStorage, stratégies et modèle de données}
+\label{fig:classes1}
+\end{landscape}
+Le diagramme pr\'esente les classes et interfaces du projet. Les flèches \`a triangle vide ($\ll$interface$\gg$ impl\'ement\'ee) indiquent que \texttt{TreeStorage}, \texttt{HashStorage}, \texttt{HybridStorage} et \texttt{InstrumentedStorage} r\'ealisent l'interface \texttt{IStorage}. \texttt{StorageEngine} poss\`ede un \texttt{IStorage} (composition via \texttt{unique\_ptr}). \texttt{HybridStorage} poss\`ede les objets \texttt{SensorRecord} dans sa map ordonn\'ee (\texttt{unique\_ptr}) et conserve des pointeurs observateurs non propri\'etaires dans son index hach\'e.
+
+
+\subsection{StorageFactory, StorageEngine et InstrumentedStorage : fonctionnement r\'eel}
+
+\texttt{StorageEngine} poss\`ede deux constructeurs utilisant \texttt{StorageFactory} (d\'efaut $\rightarrow$ \texttt{TreeStorage}, ou \texttt{StorageKind} $\rightarrow$ strat\'egie demand\'ee) et un troisi\`eme acceptant un \texttt{std::unique\_ptr<IStorage>} pr\'e-cr\'e\'e, permettant d'injecter un \texttt{InstrumentedStorage} d\'ecorant une strat\'egie. L'application console n'utilise pas \texttt{InstrumentedStorage} ; ce d\'ecorateur est r\'eserv\'e aux tests automatis\'es et aux benchmarks.
+
+% =================== CHAPITRE 3 ===================
+\section{Implémentation des stratégies}
+
+\subsection{TreeStorage}
+
+\texttt{TreeStorage} utilise \texttt{std::map<int, SensorRecord>}. Les cl\'es sont naturellement tri\'ees, ce qui garantit un parcours croissant sans tri suppl\'ementaire.
+
+Lors d'un appel `a \texttt{put}, l'enregistrement est valid\'e via \texttt{record.isValid()}, puis l'identifiant de l'objet stock\'e est cal\'e sur la cl\'e de la map pour garantir la coh\'erence. La recherche par identifiant s'effectue en temps logarithmique $O(\log n)$.
+
+\begin{itemize}[leftmargin=*]
+  \item Avantages : ordre naturel garanti, parcours sans tri, it\'erateurs stables.
+  \item Limites : acc`es moyen plus lent qu'une table de hachage pour les recherches exactes.
+\end{itemize}
+
+\subsection{HashStorage}
+
+\texttt{HashStorage} utilise \texttt{std::unordered\_map<int, SensorRecord>}. La recherche moyenne est en $O(1)$. Comme la table de hachage n'est pas ordonn\'ee par nature, les m\'ethodes \texttt{keys()} et \texttt{range(low, high)} collectent les cl\'es puis les trient avec \texttt{std::sort} pour respecter le contrat d'ordre croissant.
+
+\begin{itemize}[leftmargin=*]
+  \item Avantages : insertion et recherche moyennes rapides en $O(1)$.
+  \item Limites : co\^ut de tri suppl\'ementaire pour \texttt{keys} et \texttt{range}, absence d'ordre naturel.
+\end{itemize}
+
+\subsection{HybridStorage}
+
+\texttt{HybridStorage} maintient deux index sur les m\^emes objets :
+
+\begin{itemize}[leftmargin=*]
+  \item \texttt{orderedOwner\_} : \texttt{std::map<int, std::unique\_ptr<SensorRecord>>}, index ordonn\'e et propri\'etaire des objets.
+  \item \texttt{hashIndex\_} : \texttt{std::unordered\_map<int, SensorRecord*>}, index hach\'e contenant des pointeurs non propri\'etaires.
+\end{itemize}
+
+La propri\'et\'e appartient exclusivement `a la map ordonn\'ee. La table de hachage stocke uniquement des pointeurs bruts vers les objets poss\'ed\'es. Cela \'evite toute duplication d'objets et tout double \texttt{delete}.
+
+\begin{lstlisting}[caption=Structure de HybridStorage,label=lst:hybrid]
+std::map<int, std::unique_ptr<SensorRecord>> orderedOwner_;
+std::unordered_map<int, SensorRecord*> hashIndex_;
+\end{lstlisting}
+
+Lors d'une insertion, l'objet est d'abord cr\'e\'e avec \texttt{std::make\_unique} et plac\'e dans la map ordonn\'ee. Ensuite, son adresse est ajout\'ee `a l'index hach\'e. Si une exception survient entre ces deux \'etapes (via le point d'extension \texttt{onBeforeHashInsert}), un rollback retire l'entr\'ee de la map ordonn\'ee pour pr\'eserver la coh\'erence. La m\'ethode \texttt{validate()} v\'erifie que les deux index ont la m\^eme taille, contiennent les m\^emes cl\'es et pointent vers les m\^emes adresses.
+
+Les pointeurs observateurs peuvent devenir invalides si l'objet poss\'ed\'e est d\'etruit (lors de \texttt{erase} ou \texttt{clear}) sans que l'index hach\'e ne soit mis `a jour. Dans l'impl\'ementation, \texttt{erase} supprime d'abord l'entr\'ee de l'index hach\'e, puis celle de la map ordonn\'ee, ce qui garantit qu'aucun pointeur obsol`ete ne subsiste.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{../uml_sequence_insert.png}
+\caption{Diagramme de s\'equence d'insertion \texttt{HybridStorage::put} avec rollback sur \texttt{orderedOwner\_.erase(insertedIt)}.}
+\label{fig:uml-sequence-insert}
+\end{figure}
+
+Le s\'equence rappelle les \'etapes cl\'es : validation \texttt{record.isValid()}, cr\'eation avec \texttt{std::make\_unique} et placement dans \texttt{orderedOwner\_}, appel du point d'extension \texttt{onBeforeHashInsert(id)}, insertion dans \texttt{hashIndex\_}, et rollback par \texttt{orderedOwner\_.erase(insertedIt)} puis relance de l'exception en cas d'\'echec entre les deux index.
+
+\begin{itemize}[leftmargin=*]
+  \item Avantages : lookup rapide via le hash, parcours ordonn\'e via la map sans tri.
+  \item Limites : surco\^ut m\'emoire (deux structures), maintenance double lors des insertions et suppressions.
+\end{itemize}
+
+\subsection{Tableau comparatif}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comparaison des strat\'egies de stockage}
+\label{tab:compare}
+\begin{tabular}{@{}p{0.20\textwidth}p{0.26\textwidth}p{0.26\textwidth}p{0.24\textwidth}@{}}
+\toprule
+\textbf{Critère} & \textbf{TreeStorage} & \textbf{HashStorage} & \textbf{HybridStorage} \\
+\midrule
+Structure & \texttt{std::map} & \texttt{std::unordered\_map} & Map + unordered\_map \\
+Ordre & Naturel & Tri en sortie & Naturel (map) \\
+Accès exact (put/get) & $O(\log n)$ & $O(1)$ moyen & $O(1)$ moyen (hash) \\
+Suppression (erase) & $O(\log n)$ & $O(1)$ moyen & $O(1)$ moyen (hash) \\
+Parcours (keys/range) & $O(n)$ / $O(\log n + k)$ & $O(n \log n)$ & $O(n)$ / $O(\log n + k)$ \\
+Propri\'et\'e & Valeur & Valeur & \texttt{unique\_ptr} + observateurs \\
+M\'emoire & Faible & Faible & Sup\'erieure (double index) \\
+Robustesse & Standard & Standard & Rollback + \texttt{validate} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Aucune strat\'egie n'est sup\'erieure dans tous les cas. Le choix d\'epend de l'usage : \texttt{TreeStorage} convient quand l'ordre des identifiants est important, \texttt{HashStorage} est pr\'ef\'erable pour les recherches fr\'equentes par cl\'e, et \texttt{HybridStorage} combine les deux approches au prix d'une consommation m\'emoire plus \'elev\'ee.
+
+\subsection{Cas m\'emoire isol\'es et validation (C1, C2, C3, C6)}
+
+Quatre cas d'incidents m\'emoire ont \'et\'e reproduits et corrig\'es dans des tests isol\'es, sans modifier le comportement de \texttt{sensor\_app} ni le contrat public de \texttt{IStorage}. Les versions volontairement fautives ne sont ex\'ecut\'ees que sur demande, via l'option CLI \texttt{--demo-bad=Cx} de \texttt{sensor\_tests}, et jamais par CTest par d\'efaut.
+
+\textbf{C1 --- It\'erateur utilis\'e apr\`es \texttt{erase} (std::map).}
+Cause : \texttt{data.erase(it)} invalide \texttt{it} ; le d\'er\'ererencer ensuite est un comportement ind\'efini. Correction : \texttt{it = data.erase(it);} pour r\'ecup\'erer l'it\'erateur valide suivant. Preuve : test \texttt{Memory\_C1\_MapEraseIteratorSafePattern} v\'erifie le parcours et la suppression en s\'ecurit\'e sans invalidation (87/87, ASan+UBSan vert).
+
+\textbf{C2 --- It\'erateur de \texttt{std::unordered\_map} invalid\'e par \texttt{rehash}.}
+Cause : conserver un it\'erateur \`a travers des insertions d\'eclenchant un \texttt{rehash()} invalide cet it\'erateur. Correction : ne pas retenir d'it\'erateur \`a travers une op\'eration pouvant rehasher ; acc\'eder par cl\'e (\texttt{find}) et poss\'eder les objets via \texttt{std::unique\_ptr} (adresses stables). Preuve : test \texttt{Memory\_C2\_UnorderedMapRehashInvalidation} force un rehash (changement de \texttt{bucket\_count()}), puis v\'erifie l'acc\`es par cl\'e et la validit\'e des objets poss\'ed\'es.
+
+\textbf{C3 --- Pointeur observateur utilis\'e apr\`es destruction de son objet.}
+Cause : un pointeur brut \texttt{SensorRecord*} (index observateur secondaire, comme dans l'index \texttt{hashIndex\_} de \texttt{HybridStorage}) pointe vers un objet d\'etruit (use-after-free). Correction : \texttt{HybridStorage::erase()} et \texttt{clear()} vident l'index observateur (\texttt{hashIndex\_}) ind\'ependamment de la destruction des objets propri\'etaires (\texttt{orderedOwner\_}), de sorte qu'aucun pointeur pendant ne subsiste. Preuve : la d\'emo fautive isol\'ee \texttt{--demo-bad=C3} est d\'etect\'ee par AddressSanitizer (\texttt{heap-use-after-free}, code de sortie 1). Le test corrig\'e \texttt{Memory\_C3\_ObserverPointerLifetime} v\'erifie qu'apr\`es \texttt{erase()} et \texttt{clear()}, \texttt{contains()}/\texttt{get()} sont vides et \texttt{validate()} reste vrai.
+
+\textbf{C6 --- Exception entre insertion dans deux index (\texttt{HybridStorage}).}
+Cause : une exception lev\'ee entre l'insertion dans \texttt{orderedOwner\_} (propri\'etaire) et l'insertion dans \texttt{hashIndex\_} (observateur) laisse les index incoh\'erents sans rollback. Correction : le point d'extension \texttt{onBeforeHashInsert(id)} permet d'injecter l'exception ; le \texttt{catch} effectue \texttt{orderedOwner\_.erase(insertedIt)} puis relance l'exception. Preuve : test \texttt{Memory\_C6\_ExceptionBetweenIndexesRollback} v\'erifie que \texttt{size()} est inchang\'e, que la cl\'e n'est pas pr\'esente, et que \texttt{validate()} retourne \texttt{true} apr\`es l'exception.
+
+R\'esultat global : les 4 tests corrig\'es (\texttt{Memory\_C1\dots}, \texttt{Memory\_C2\dots}, \texttt{Memory\_C3\dots}, \texttt{Memory\_C6\dots}) font partie des 87 tests passant en Debug, Release et ASan+UBSan.
+
+% =================== CHAPITRE 4 ===================
+\section{Design Patterns}
+
+\subsection{Strategy}
+
+Le pattern Strategy permet de rendre les strat\'egies de stockage interchangeables. \texttt{IStorage} d\'efinit le contrat, et \texttt{TreeStorage}, \texttt{HashStorage}, \texttt{HybridStorage} l'impl\'ementent. Le code client (\texttt{StorageEngine}, \texttt{main.cpp}) d\'epend uniquement de l'interface, pas des classes concr`etes. Cela permet de changer de strat\'egie au d\'emarrage de l'application sans modifier le reste du code.
+
+\subsection{Factory}
+
+Le pattern Factory centralise la cr\'eation des strat\'egies. \texttt{StorageFactory::create(StorageKind)} retourne un \texttt{std::unique\_ptr<IStorage>} via \texttt{std::make\_unique}. Le programme client ne nomme jamais les classes concr`etes ; il choisit un \texttt{StorageKind} et re\c coit un stockage via l'interface. L'ajout d'une nouvelle strat\'egie n\'ecessite de modifier \texttt{StorageKind}, la fabrique, l'impl\'ementation correspondante et le menu de \texttt{main.cpp}.
+
+\begin{lstlisting}[caption=Fabrique de stockage,label=lst:factory]
+std::unique_ptr<IStorage> StorageFactory::create(StorageKind kind) {
+    switch (kind) {
+    case StorageKind::Tree:
+        return std::make_unique<TreeStorage>();
+    case StorageKind::Hash:
+        return std::make_unique<HashStorage>();
+    case StorageKind::Hybrid:
+        return std::make_unique<HybridStorage>();
+    }
+    throw std::invalid_argument("StorageFactory : type de stockage inconnu");
+}
+\end{lstlisting}
+
+\subsection{Facade}
+
+Le pattern Facade fournit une API simple de supervision. \texttt{StorageEngine} poss`ede un \texttt{std::unique\_ptr<IStorage>} et expose des m\'ethodes adapt\'ees au domaine : \texttt{addRecord} (refuse un identifiant d\'ej`a utilis\'e), \texttt{updateRecord} (refuse un identifiant absent, conserve l'ID), \texttt{get}, \texttt{erase}, \texttt{keys}, \texttt{range}, \texttt{validate}. La fa\c cade porte aussi les r`egles m\'etier : refus des doublons `a l'ajout et conservation de l'identifiant lors d'une modification.
+
+\subsection{Decorator}
+
+Le pattern Decorator ajoute des fonctionnalit\'es sans modifier la logique m\'etier. \texttt{InstrumentedStorage} enveloppe un \texttt{std::unique\_ptr<IStorage>} et compte les appels `a \texttt{put}, \texttt{get}, \texttt{erase}, \texttt{range}, \texttt{keys} avec leur dur\'ee en nanosecondes. Les m\'ethodes \texttt{contains}, \texttt{size}, \texttt{clear} et \texttt{validate} ne sont pas instrument\'ees. Le d\'ecorateur se compose `a l'ex\'ecution : le programme client peut choisir d'instrumenter n'importe quelle strat\'egie.
+
+Dans l'application actuelle, \texttt{InstrumentedStorage} est utilis\'e dans les tests automatis\'es et le programme de benchmarks, mais non dans l'application console principale.
+
+\subsection{Gestion m\'emoire}
+
+La gestion m\'emoire suit le principe RAII : conteneurs STL et pointeurs intelligents assurent la dur\'ee de vie des objets. Aucun \texttt{new} ou \texttt{delete} manuel n'est utilis\'e dans la logique m\'etier.
+
+\begin{itemize}[leftmargin=*]
+  \item \texttt{std::unique\_ptr} et \texttt{std::make\_unique} pour toute propri\'et\'e dynamique (\texttt{StorageEngine}, \texttt{StorageFactory}, objets de \texttt{HybridStorage}).
+  \item Destructeur virtuel dans \texttt{IStorage} pour destruction polymorphe s\^ure.
+  \item Copie et d\'eplacement de \texttt{IStorage} interdits.
+  \item \texttt{HybridStorage} : la map poss`ede les objets (\texttt{unique\_ptr}), l'index hach\'e contient des pointeurs observateurs non propri\'etaires, invalid\'es proprement lors de \texttt{erase} et \texttt{clear}.
+\end{itemize}
+
+Le projet utilise \'egalement \texttt{std::pmr} (\texttt{InstrumentedPmrResource}) pour instrumenter les allocations dans les benchmarks, mais ce composant n'est pas utilis\'e dans les strat\'egies de stockage elles-m\^emes.
+
+% =================== CHAPITRE 5 ===================
+\section{Application console et validation}
+
+\subsection{Application console}
+
+L'ex\'ecutable \texttt{sensor\_app} (\texttt{src/main.cpp}) propose un menu interactif. Au d\'emarrage, l'utilisateur choisit la strat\'egie de stockage :
+
+\begin{enumerate}[leftmargin=*]
+  \item \texttt{1} Tree (\texttt{std::map})
+  \item \texttt{2} Hash (\texttt{std::unordered\_map})
+  \item \texttt{3} Hybrid
+\end{enumerate}
+
+La cr\'eation de la strat\'egie passe par \texttt{StorageFactory}, appel\'ee via le constructeur de \texttt{StorageEngine}.
+
+Le menu propose ensuite six op\'erations :
+
+\begin{enumerate}[leftmargin=*]
+  \item Ajouter un capteur
+  \item Supprimer un capteur
+  \item Modifier un capteur
+  \item Rechercher un capteur par identifiant
+  \item Afficher tous les capteurs
+  \item Quitter
+\end{enumerate}
+
+La saisie utilise \texttt{std::getline} avec un parsing explicite (\texttt{int}, \texttt{double}, \texttt{bool}) afin d'\'eviter les probl`emes classiques de \texttt{std::cin} (buffer, caract`eres r\'esiduels).
+
+\subsection{R`egles de validation}
+
+\begin{itemize}[leftmargin=*]
+  \item Identifiant unique : refus d'un doublon `a l'ajout via \texttt{StorageEngine::addRecord}.
+  \item Mesure : bornes et finitude v\'erifi\'ees via \texttt{SensorData::isValid()} (vitesse $[0,400]$, d\'ebit $[0,10000]$, occupation $[0,100]$).
+  \item Modification : l'identifiant est conserv\'e ; les m\'etadonn\'ees, la mesure et l'\'etat sont modifiables.
+  \item Absence : message clair si le capteur n'existe pas lors d'une recherche, modification ou suppression.
+\end{itemize}
+
+\subsection{Tests automatis\'es}
+
+La suite de tests automatis\'es contient d\'esormais 87 cas, tous r\'eussis dans les configurations Debug, Release et ASan+UBSan (code de retour 0, \texttt{ctest} vert). Le tableau ci-dessous actualise les r\'esultats pr\'ec\'edemment publi\'es (82 cas).
+
+\begin{table}[H]
+\centering
+\small
+\caption{R\'esultats des tests automatis\'es (version actualis\'ee)}
+\label{tab:tests}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Configuration} & \textbf{Tests} & \textbf{Succ\`es} & \textbf{\'Echecs} \\
+\midrule
+Debug & 87 & 87 & 0 \\
+Release & 87 & 87 & 0 \\
+ASan + UBSan & 87 & 87 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La v\'erification TSan n'a pas \'et\'e r\'e-ex\'ecut\'ee dans cette session (binaire pr\'esent mais non relanc\'e) ; elle ne peut donc pas \^etre affirm\'ee sans une ex\'ecution suppl\'ementaire. Les 5 tests ajout\'es couvrent les cas m\'emoire isol\'es C1, C2, C3, C6 (\S~4.5) et la dur\'ee de vie d'une ressource PMR survivant \`a son conteneur (\S~7.6). Aucun comportement ind\'efini ne subsiste dans le chemin de test par d\'efaut (\texttt{sensor\_tests} / \texttt{ctest} retourne 0).
+
+Les tests couvrent la validation du mod\`ele de donn\'ees (\texttt{SensorData}, \texttt{SensorRecord}), le contrat de stockage sur les trois strat\'egies, les op\'erations CRUD, le refus des identifiants dupliqu\'es, la conservation de l'identifiant lors d'une modification, l'ordre croissant des cl\'es, la fabrique, la fa\c cade, le d\'ecorateur et la coh\'erence des deux index de \texttt{HybridStorage}.
+
+Quelques sc\'enarios concrets v\'erifi\'es :
+
+\begin{itemize}[leftmargin=*]
+  \item Ajout d'un capteur, puis refus d'un second capteur avec le m\^eme identifiant.
+  \item Recherche d'un identifiant inexistant : retour d'un message d'absence clair.
+  \item Modification d'un capteur : l'identifiant reste inchang\'e, les autres champs sont mis `a jour.
+  \item Suppression d'un capteur, puis v\'erification qu'il n'est plus accessible.
+  \item Parcours de tous les capteurs : affichage dans l'ordre croissant des identifiants.
+  \item \texttt{HybridStorage} : coh\'erence des deux index apr\`es chaque op\'eration, rollback en cas d'exception lors de l'insertion.
+\end{itemize}
+
+Ces r\'esultats correspondent aux ex\'ecutions locales r\'ealis\'ees ; ils ne constituent pas une garantie absolue d'absence de d\'efauts.
+
+% =================== CHAPITRE 6 ===================
+\section{Benchmarking}
+
+\subsection{Protocole exp\'erimental}
+
+Les benchmarks sont ex\'ecut\'es en mode \texttt{Release} avec le programme \texttt{sensor\_benchmarks}. Les param`etres sont : tailles $10\,000$ et $100\,000$, 7 r\'ep\'etitions, statistiques : m\'ediane, minimum, maximum, moyenne, \'ecart-type. Les mesures portent sur l'insertion, la recherche (hit / miss), la suppression et le parcours (\texttt{range} \'etroit / large).
+
+Les nouveaux r\'esultats sont enregistr\'es dans \texttt{results/benchmark\_10k\_100k\_sensorrecord.csv}. Les fichiers historiques existants sont conserv\'es.
+
+\subsection{Conditions exp\'erimentales}
+
+Les benchmarks ont \'et\'e ex\'ecut\'es sur une machine Intel(R) Celeron(R) N4500 @ 1.10GHz (2 coeurs) avec 2,7 GiB de RAM, sous Debian GNU/Linux 12 (bookworm). Compilateur : g++ 12.2.0. Build : CMake 3.25.1, mode \texttt{Release}. R\'ep\'etitions : 7 par mesure. Chaque mesure de recherche (\textit{hit} et \textit{miss}) porte sur jusqu'à 10 000 requ\^etes par r\'ep\'etition. Chaque mesure de parcours (\texttt{range}) ex\'ecute 200 requ\^etes par r\'ep\'etition.
+
+\subsection{R\'esultats mesur\'es}
+
+Le tableau ci-dessous pr\'esente les m\'edianes d'op\'erations en millisecondes, calcul\'ees `a partir du fichier CSV r\'eel.
+
+\begin{table}[H]
+\centering
+\small
+\caption{M\'edianes d'op\'erations (ms), mod`ele \texttt{SensorRecord}}
+\label{tab:bench}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Op\'eration} & \textbf{Tree} & \textbf{Hash} & \textbf{Hybrid} \\
+\midrule
+\multicolumn{4}{c}{$10\,000$ enregistrements} \\
+Insertion al\'eatoire & 13.638 & 2.430 & 11.948 \\
+Recherche hit & 10.885 & 1.303 & 1.865 \\
+Recherche miss & 0.266 & 0.406 & 0.410 \\
+Suppression & 12.729 & 1.941 & 5.181 \\
+Range \'etroit & 0.234 & 38.278 & 0.246 \\
+\midrule
+\multicolumn{4}{c}{$100\,000$ enregistrements} \\
+Insertion al\'eatoire & 135.412 & 62.927 & 260.163 \\
+Recherche hit & 15.751 & 6.589 & 6.824 \\
+Recherche miss & 0.304 & 0.071 & 0.067 \\
+Suppression & 198.045 & 164.547 & 271.275 \\
+Range \'etroit & 8.113 & 2002.370 & 12.750 \\
+Range large & 5677.460 & 4254.040 & 6146.190 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Interpr\'etation des r\'esultats}
+
+Les graphiques ci-dessous pr\'esentent les m\'edianes d'op\'erations pour les trois strat\'egies, à 10 000 et 100 000 enregistrements.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.72\textwidth]{chart_insertion_lookup.png}
+\caption{Insertion et recherche r\'eussie - m\'edianes d'op\'erations (ms)}
+\label{fig:insertion_lookup}
+\end{figure}
+
+HashStorage est le plus rapide pour l'insertion. HybridStorage devance l\'egèrement TreeStorage \`a 10 000, mais devient le plus lent \`a 100 000.
+
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.72\textwidth]{chart_erase_range.png}
+\caption{Suppression et parcours ordonn\'e - m\'edianes d'op\'erations (ms)}
+\label{fig:erase_range}
+\end{figure}
+
+HashStorage est le plus rapide. HybridStorage est deuxi\`eme \`a 10 000, mais devient le plus lent \`a 100 000.
+
+
+Plusieurs observations ressortent de ces mesures :
+
+\begin{itemize}[leftmargin=*]
+  \item \texttt{HashStorage} est g\'en\'eralement le plus rapide pour l'insertion et la recherche moyennes ($O(1)$ moyen).
+  \item \texttt{TreeStorage} est naturellement ordonn\'e : \texttt{keys}/\texttt{range} n'ont pas de co\^ut de tri suppl\'ementaire (contrairement \`a \texttt{HashStorage}). \texttt{range \'etroit} \`a 100\,000 : \texttt{HashStorage} bien plus lent (2002 ms contre 8 ms pour Tree).
+  \item \texttt{HybridStorage} combine lookup rapide (hash) et parcours ordonn\'e (map), mais le double index rend insertions/suppressions plus co\^uteuses (suppression \`a 100\,000 : 271 ms Hybrid vs 164 ms Hash).
+\end{itemize}
+
+La complexit\'e th\'eorique ne garantit pas \`a elle seule les meilleures performances ; les r\'esultats d\'ependent de la machine, du volume et des conditions exp\'erimentales. Aucune strat\'egie n'est meilleure dans tous les cas.
+
+\subsection{Limites}
+
+Les mesures sur 1 million d'enregistrements n'ont pas \'et\'e relanc\'ees sur le mod`ele final (ressources machine limit\'ees) ; seuls les r\'esultats $10\,000$ / $100\,000$ du mod`ele \texttt{SensorRecord} sont pr\'esent\'es comme nouveaux. Le stockage est en RAM uniquement.
+
+\subsection{Comparatif des allocateurs \texttt{std::pmr}}
+
+Un benchmark d\'edi\'e compare trois allocateurs sur 10 000 et 100 000 entr\'ees (7 r\'ep\'etitions, m\'ediane et \'ecart-type), en mode Release sans sanitizers. Les mesures portent sur l'insertion, la lecture et la destruction d'un conteneur PMR \'equivalent, en instrumentant les allocations via \texttt{InstrumentedPmrResource} (ressource PMR charg\'ee de compter les allocations/d\'esallocations). Les r\'esultats bruts sont export\'es dans \texttt{results/benchmark\_pmr.csv}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Allocateurs \texttt{std::pmr} (m\'ediane, \'ecart-type, allocs/ octets amont, RSS)}
+\label{tab:pmr}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Allocateur} & \textbf{Taille} & \textbf{M\'ed. (ms)} & \textbf{\'Ecart-t. (ms)} & \textbf{Allocs amont} & \textbf{Octets amont} & \textbf{RSS (kB)} \\
+\midrule
+\texttt{new\_delete} & 10\,000 & 1,820 & 0,095 & 10\,010 & 558\,816 & 0 \\
+\texttt{unsynchronized\_pool} & 10\,000 & 1,536 & 0,182 & 29 & 723\,624 & 0 \\
+\texttt{monotonic\_buffer} & 10\,000 & 0,712 & 0,920 & 2 & 1\,200\,128 & 0 \\
+\midrule
+\texttt{new\_delete} & 100\,000 & 84,519 & 15,051 & 100\,014 & 6\,726\,480 & 0 \\
+\texttt{unsynchronized\_pool} & 100\,000 & 51,338 & 9,834 & 40 & 7\,727\,064 & 0 \\
+\texttt{monotonic\_buffer} & 100\,000 & 28,442 & 22,251 & 2 & 12\,000\,128 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Interpr\'etation : \texttt{new\_delete} effectue une allocation syst\`eme par n\oe ud, ce qui explique son co\^ut \'elev\'e. \texttt{unsynchronized\_pool} mutualise les allocations (29 \`a 40 appels amont pour 100 000 entr\'ees) et r\'eduit le temps (51 ms). \texttt{monotonic\_buffer} est le plus rapide \`a 10 000 (0,7 ms, 2 allocs amont) mais moins efficace \`a 100 000 (28 ms, 12 Mo d'amont). Le delta RSS mesur\'e est de 0 kB. Une ressource PMR survivant \`a son conteneur ne produit pas de use-after-free (test \texttt{Pmr\_ResourceOutlivesContainer}, inclus dans les 87/87).
+
+% =================== CHAPITRE 7 ===================
+\section{Conclusion}
+
+\subsection{Bilan du travail r\'ealis\'e}
+
+Ce projet a permis d'impl\'ementer un moteur de stockage en m\'emoire en \texttt{C++20} avec un mod`ele de donn\'ees complet (\texttt{SensorRecord} contenant \texttt{SensorData}), trois strat\'egies de stockage interchangeables, une fabrique centrale, une fa\c cade de supervision, un d\'ecorateur d'instrumentation et une gestion m\'emoire automatique.
+
+\subsection{Principales r\'ealisations}
+
+\begin{itemize}[leftmargin=*]
+  \item 87 tests automatis\'es r\'eussis (Debug, Release, ASan+UBSan).
+  \item Application console CRUD fonctionnelle et robuste.
+  \item Benchmarks r\'eels sur le mod`ele final.
+  \item Documentation et pr\'esentation de soutenance mises `a jour.
+\end{itemize}
+
+\subsection{Limites actuelles}
+
+\begin{itemize}[leftmargin=*]
+  \item Stockage en RAM uniquement : les donn\'ees sont perdues `a la fermeture.
+  \item Application mono-thread.
+  \item \texttt{HybridStorage} : surco\^ut m\'emoire et \'ecritures d\^u au double index.
+  \item Pas de persistance, d'API r\'eseau ou d'interface graphique.
+\end{itemize}
+
+\subsection{Perspectives d'am\'elioration}
+
+\begin{itemize}[leftmargin=*]
+  \item Persistance dans des fichiers ou une base de donn\'ees.
+  \item S\'ecurit\'e des threads.
+  \item Interface graphique ou API r\'eseau.
+  \item Benchmarks \'etendus et d\'eploiement.
+\end{itemize}
+
+% =================== REFERENCES ===================
+\section*{R\'ef\'erences bibliographiques}
+\addcontentsline{toc}{section}{R\'ef\'erences bibliographiques}
+\begin{enumerate}[leftmargin=*]
+  \item Bjarne Stroustrup, \textit{The C++ Programming Language}, 4\textsuperscript{e} \'edition.
+  \item ISO/IEC 14882:2020 --- Standard \texttt{C++20}.
+  \item Documentation officielle \texttt{CMake} (\texttt{https://cmake.org/}).
+  \item Documentation \texttt{GCC} et \texttt{Libstdc++}.
+  \item Documentation des sanitizers \texttt{AddressSanitizer}, \texttt{UBSan}, \texttt{TSan}.
+  \item Erich Gamma et al., \textit{Design Patterns : Elements of Reusable Object-Oriented Software}.
+  \item Documentation \texttt{std::pmr} --- \textit{polymorphic memory resources}.
+\end{enumerate}
+
+\vspace{1cm}
+\begin{center}
+{\small \textbf{Fin du rapport technique}}\\
+{\small Facult\'e des Sciences et Techniques de Mohammedia --- Fili`ere ILISI}
+\end{center}
+
+\end{document}
